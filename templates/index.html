@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LiveSense</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f5f7; color: #1a1a2e; min-height: 100vh; }
+
+  header { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 17px; font-weight: 600; color: #185FA5; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #1D9E75; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .subtitle { font-size: 12px; color: #888; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat { background: #fff; border-radius: 10px; padding: 14px 16px; border: 1px solid #e8e8e8; }
+  .stat-val { font-size: 26px; font-weight: 600; color: #185FA5; }
+  .stat-lbl { font-size: 11px; color: #888; margin-top: 2px; text-transform: uppercase; letter-spacing: .04em; }
+
+  .main { display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px; }
+
+  .panel { background: #fff; border-radius: 12px; border: 1px solid #e8e8e8; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .panel-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: .06em; }
+
+  .chat-feed { height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+  .chat-feed::-webkit-scrollbar { width: 4px; }
+  .chat-feed::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+
+  .msg { display: flex; gap: 9px; }
+  .avatar { width: 30px; height: 30px; min-width: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .msg-name { font-size: 12px; font-weight: 600; color: #555; }
+  .msg-time { font-size: 10px; color: #bbb; margin-left: 5px; }
+  .msg-text { font-size: 13px; color: #333; line-height: 1.5; margin-top: 2px; }
+
+  .inp-area { display: flex; flex-direction: column; gap: 8px; }
+  .inp-row { display: flex; gap: 8px; }
+  input[type=text] { font-size: 13px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9; color: #333; outline: none; }
+  input[type=text]:focus { border-color: #185FA5; background: #fff; }
+  .name-inp { width: 100px; }
+  .msg-inp { flex: 1; }
+
+  button { font-size: 13px; padding: 8px 16px; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #333; cursor: pointer; font-weight: 500; transition: all .15s; }
+  button:hover { background: #f0f0f0; }
+  .btn-primary { background: #185FA5; color: #fff; border-color: #185FA5; }
+  .btn-primary:hover { background: #0C447C; }
+  .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-demo { background: #E6F1FB; color: #185FA5; border-color: #B5D4F4; font-size: 12px; }
+  .btn-demo:hover { background: #B5D4F4; }
+  .btn-clear { font-size: 12px; color: #999; }
+
+  .wbar-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .wbar { display: flex; gap: 3px; height: 5px; }
+  .ws { flex: 1; border-radius: 2px; background: #eee; }
+  .ws.done { background: #B5D4F4; }
+  .ws.cur { background: #185FA5; }
+
+  /* Summary panel */
+  .sum-section { display: flex; flex-direction: column; gap: 12px; }
+  .sum-block { border-radius: 10px; padding: 14px 16px; border: 1px solid #e8e8e8; background: #fafafa; }
+  .sum-block-title { font-size: 11px; font-weight: 700; color: #185FA5; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+  .sum-item { display: flex; gap: 8px; font-size: 13px; color: #333; line-height: 1.55; margin-bottom: 5px; }
+  .sum-bullet { color: #185FA5; min-width: 10px; }
+
+  .tr-item { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #333; padding: 6px 0; border-bottom: 1px solid #eee; }
+  .tr-item:last-child { border-bottom: none; }
+  .tr-num { font-weight: 700; color: #185FA5; min-width: 18px; }
+  .tr-cnt { font-size: 11px; color: #999; margin-left: auto; white-space: nowrap; padding-left: 8px; }
+
+  .sbar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .slabel { font-size: 12px; color: #666; width: 65px; }
+  .strack { flex: 1; height: 9px; background: #eee; border-radius: 5px; overflow: hidden; }
+  .sfill { height: 100%; border-radius: 5px; transition: width .6s ease; }
+  .spct { font-size: 12px; font-weight: 600; min-width: 36px; text-align: right; }
+
+  .action-block { background: #EAF3DE; border-color: #C0DD97; }
+  .action-block .sum-block-title { color: #3B6D11; }
+  .action-item { display: flex; gap: 8px; font-size: 13px; color: #333; margin-bottom: 5px; }
+  .action-arrow { color: #3B6D11; }
+
+  .placeholder { color: #bbb; font-size: 13px; text-align: center; padding: 2rem 0; line-height: 1.7; }
+  .loading { display: flex; align-items: center; gap: 10px; padding: 1.5rem 0; }
+  .spinner { width: 18px; height: 18px; border: 2px solid #ddd; border-top-color: #185FA5; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: #888; }
+
+  .error { background: #FCEBEB; border: 1px solid #F7C1C1; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #A32D2D; }
+
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="dot"></div> LiveSense</div>
+  <div class="subtitle">facebook/bart-large-cnn · Sliding window NLP</div>
+</header>
+
+<div class="container">
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="s-total">0</div><div class="stat-lbl">Messages</div></div>
+    <div class="stat"><div class="stat-val" id="s-q">0</div><div class="stat-lbl">Questions</div></div>
+    <div class="stat"><div class="stat-val" id="s-students">0</div><div class="stat-lbl">Students</div></div>
+    <div class="stat"><div class="stat-val" id="s-win">0</div><div class="stat-lbl">Windows done</div></div>
+  </div>
+
+  <div class="main">
+    <div class="panel">
+      <div class="panel-title">Student chat feed</div>
+      <div class="chat-feed" id="chat-feed">
+        <div class="placeholder">No messages yet.<br>Simulate or type below.</div>
+      </div>
+      <div class="inp-area">
+        <div class="inp-row">
+          <input class="name-inp" id="name-inp" type="text" placeholder="Name" value="Student" />
+          <input class="msg-inp" id="msg-inp" type="text" placeholder="Type a question or comment…" />
+          <button id="send-btn" class="btn-primary">Send</button>
+        </div>
+        <div class="inp-row">
+          <button id="inject-btn" class="btn-demo">+ Simulate student</button>
+          <button id="clear-btn" class="btn-clear">Clear chat</button>
+          <button id="sum-btn" class="btn-primary" disabled style="margin-left:auto;">Summarize chat</button>
+        </div>
+      </div>
+      <div class="wbar-wrap">
+        <div class="panel-title">Sliding window progress</div>
+        <div class="wbar" id="wbar"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Live summary</div>
+      <div id="sum-content">
+        <div class="placeholder">Add messages and click<br>"Summarize chat" to analyze.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const AVATARS = ['#B5D4F4','#9FE1CB','#FAC775','#F5C4B3','#C0DD97','#EEEDFE','#FAECE7'];
+const AVTXT   = ['#042C53','#04342C','#412402','#4A1B0C','#173404','#26215C','#4A1B0C'];
+const DEMO = [
+  {n:'Nithin',    t:'Can you share the slides after the session?'},
+  {n:'Adil',   t:'Will this topic be in the final exam?'},
+  {n:'Karthik',   t:'The explanation was really clear, thank you!'},
+  {n:'Rahul',   t:'I did not understand supervised vs unsupervised learning'},
+  {n:'Mubashir',   t:'Can you share the project submission link?'},
+  {n:'Rohith',   t:'Is the assignment individual or group?'},
+  {n:'Bhavish',   t:'Great session! Loved the real-world examples'},
+  {n:'Anand',  t:'When is the deadline for the project?'},
+  {n:'Rahul',   t:'Can you explain overfitting again? I am confused'},
+  {n:'Faraz',   t:'Will you upload the recording to the portal?'},
+  {n:'Kavya',  t:'The demo was amazing, very helpful'},
+  {n:'Siva',   t:'What software should we use for the project?'},
+  {n:'Shiva',  t:'The neural network part went too fast, can we revisit?'},
+  {n:'Anshita',   t:'Where can we find the dataset used in the demo?'},
+  {n:'Sufiyan',  t:'Are we allowed to use Python libraries like sklearn?'},
+  {n:'Majeed',   t:'Can you share reference books or useful links?'},
+  {n:'Ammar',   t:'Is evaluation based on accuracy or other metrics?'},
+  {n:'Ahad',    t:'Really enjoyed the session, looking forward to next one'},
+];
+
+let msgs = [], demoIdx = 0, wDone = 0, lastAt = 0;
+const WS = 8, ST = 4;
+
+function ai(name){ let h=0; for(let c of name) h=(h*31+c.charCodeAt(0))%7; return h; }
+function ts(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+
+function addMsg(name, text){
+  msgs.push({name, text, time: ts()});
+  renderFeed(); updateStats(); renderWBar();
+  document.getElementById('sum-btn').disabled = msgs.length < 3;
+}
+
+function renderFeed(){
+  const el = document.getElementById('chat-feed');
+  if(!msgs.length){ el.innerHTML = '<div class="placeholder">No messages yet.</div>'; return; }
+  el.innerHTML = msgs.map(m => {
+    const i = ai(m.name);
+    return `<div class="msg">
+      <div class="avatar" style="background:${AVATARS[i]};color:${AVTXT[i]};">${m.name.slice(0,2).toUpperCase()}</div>
+      <div>
+        <span class="msg-name">${m.name}</span>
+        <span class="msg-time">${m.time}</span>
+        <div class="msg-text">${m.text}</div>
+      </div>
+    </div>`;
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function updateStats(){
+  document.getElementById('s-total').textContent    = msgs.length;
+  document.getElementById('s-students').textContent = new Set(msgs.map(m=>m.name)).size;
+  document.getElementById('s-win').textContent      = wDone;
+  const qw = ['?','what','how','why','when','where','can you','will ','is the','are we','do we'];
+  document.getElementById('s-q').textContent = msgs.filter(m=>qw.some(w=>m.text.toLowerCase().includes(w))).length;
+}
+
+function renderWBar(){
+  const el = document.getElementById('wbar');
+  if(!msgs.length){ el.innerHTML=''; return; }
+  el.innerHTML = msgs.map((_,i) => {
+    const c = i < lastAt ? 'done' : i >= msgs.length-WS ? 'cur' : '';
+    return `<div class="ws ${c}"></div>`;
+  }).join('');
+}
+
+document.getElementById('send-btn').addEventListener('click', () => {
+  const n = (document.getElementById('name-inp').value || '').trim() || 'Student';
+  const t = (document.getElementById('msg-inp').value || '').trim();
+  if(!t) return;
+  addMsg(n, t);
+  document.getElementById('msg-inp').value = '';
+  document.getElementById('msg-inp').focus();
+});
+
+document.getElementById('msg-inp').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('send-btn').click(); });
+
+document.getElementById('inject-btn').addEventListener('click', () => {
+  if(demoIdx >= DEMO.length) demoIdx = 0;
+  addMsg(DEMO[demoIdx].n, DEMO[demoIdx].t);
+  demoIdx++;
+});
+
+document.getElementById('clear-btn').addEventListener('click', () => {
+  msgs=[]; demoIdx=0; wDone=0; lastAt=0;
+  renderFeed(); updateStats(); renderWBar();
+  document.getElementById('sum-btn').disabled = true;
+  document.getElementById('sum-content').innerHTML = '<div class="placeholder">Add messages and click "Summarize chat" to analyze.</div>';
+});
+
+document.getElementById('sum-btn').addEventListener('click', async () => {
+  if(msgs.length < 3) return;
+  const btn = document.getElementById('sum-btn');
+  btn.disabled = true;
+
+  document.getElementById('sum-content').innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <span class="loading-text">Running BART summarization…</span>
+    </div>`;
+
+  const chatText = msgs.slice(-WS).map(m => `${m.name}: ${m.text}`).join('\n');
+
+  try {
+    const res = await fetch('/summarize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat: chatText })
+    });
+    if(!res.ok) throw new Error(`Server error: ${res.status}`);
+    const d = await res.json();
+    wDone++; lastAt = msgs.length;
+    updateStats(); renderWBar();
+    renderSummary(d);
+  } catch(e) {
+    document.getElementById('sum-content').innerHTML = `<div class="error">Error: ${e.message}</div>`;
+  }
+
+  btn.disabled = msgs.length < 3;
+});
+
+function renderSummary(d){
+  const pos = d.sentiment?.positive ?? 0;
+  const neu = d.sentiment?.neutral  ?? 0;
+  const neg = d.sentiment?.negative ?? 0;
+  const wi  = d.window_info || {};
+
+  document.getElementById('sum-content').innerHTML = `
+  <div class="sum-section">
+    <div class="sum-block">
+      <div class="sum-block-title">Live summary</div>
+      ${(d.live_summary||[]).map(b=>`<div class="sum-item"><span class="sum-bullet">•</span><span>${b}</span></div>`).join('')}
+      ${wi.windows_processed ? `<div style="margin-top:8px;font-size:11px;color:#aaa;">Window ${wi.windows_processed} · ${wi.current_window_size} of ${wi.total_messages} messages</div>` : ''}
+    </div>
+
+    <div class="sum-block">
+      <div class="sum-block-title">Trending questions</div>
+      ${(d.trending_questions||[]).map((q,i)=>`
+        <div class="tr-item">
+          <span class="tr-num">${i+1}.</span>
+          <span style="flex:1;">${q.question}</span>
+          <span class="tr-cnt">${q.count} student${q.count!==1?'s':''}</span>
+        </div>`).join('')}
+    </div>
+
+    <div class="sum-block">
+      <div class="sum-block-title">Sentiment</div>
+      <div class="sbar"><span class="slabel">Positive</span><div class="strack"><div class="sfill" style="width:${pos}%;background:#639922;"></div></div><span class="spct" style="color:#3B6D11;">${pos}%</span></div>
+      <div class="sbar"><span class="slabel">Neutral</span><div class="strack"><div class="sfill" style="width:${neu}%;background:#888;"></div></div><span class="spct" style="color:#555;">${neu}%</span></div>
+      <div class="sbar"><span class="slabel">Negative</span><div class="strack"><div class="sfill" style="width:${neg}%;background:#E24B4A;"></div></div><span class="spct" style="color:#A32D2D;">${neg}%</span></div>
+    </div>
+
+    ${(d.action_items||[]).length ? `
+    <div class="sum-block action-block">
+      <div class="sum-block-title">Action items for teacher</div>
+      ${d.action_items.map(a=>`<div class="action-item"><span class="action-arrow">→</span><span>${a}</span></div>`).join('')}
+    </div>` : ''}
+  </div>`;
+}
+</script>
+</body>
+</html>

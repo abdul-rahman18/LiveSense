@@ -1,0 +1,7 @@
+flask
+flask-cors
+transformers==4.47.1
+tokenizers>=0.21.0
+torch
+sentencepiece
+accelerate
